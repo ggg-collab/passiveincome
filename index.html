@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TikTok Coin Catcher</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Google Fonts: Proxima Nova equivalent (Montserrat/Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --tt-black: #ffffff; /* Changed to White for Light Mode */
+            --tt-text-main: #161823; /* Dark text */
+            --tt-text-sec: #8a8b91; /* Gray text */
+            --tt-pink: #FE2C55;
+            --tt-cyan: #25F4EE;
+            --app-max-width: 480px;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #f2f2f2; /* Light gray desktop background */
+            color: var(--tt-text-main);
+            overflow: hidden;
+            touch-action: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        /* --- Mobile Frame Simulation for Desktop --- */
+        #app-frame {
+            width: 100%;
+            height: 100%;
+            max-width: var(--app-max-width);
+            background: #ffffff; /* White App Background */
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.1);
+        }
+        @media (min-width: 481px) {
+            #app-frame {
+                height: 90vh;
+                border-radius: 24px;
+                border: 1px solid #ddd;
+            }
+        }
+
+        /* --- Game Elements --- */
+        .gift-box {
+            width: 110px;
+            height: 110px;
+            position: absolute;
+            z-index: 20;
+            cursor: grab;
+            transition: transform 0.1s;
+        }
+        .gift-box:active {
+            transform: scale(1.05);
+            cursor: grabbing;
+        }
+
+        .coin {
+            width: 55px;
+            height: 55px;
+            position: absolute;
+            background: url('https://i.ibb.co/S42SJwyH/TTcoin.png') no-repeat center center;
+            background-size: contain;
+            z-index: 25;
+        }
+
+        /* --- Floating Hearts Animation --- */
+        .floating-heart {
+            position: absolute;
+            bottom: 100px;
+            right: 20px;
+            font-size: 24px;
+            pointer-events: none;
+            animation: floatUp 2s ease-in-out forwards;
+            z-index: 5;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-400px) scale(1.5) rotate(20deg); opacity: 0; }
+        }
+
+        /* --- UI Components --- */
+        .glass-panel {
+            background: rgba(0, 0, 0, 0.05); /* Lighter glass for white bg */
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .sidebar-icon {
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+            transition: transform 0.2s;
+        }
+        .sidebar-icon:active { transform: scale(0.9); }
+
+        /* --- Card Overlay Coin Slots --- */
+        .card-coin-slot {
+            width: 30px;
+            height: 30px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card-coin-filled {
+            background-image: url('https://i.ibb.co/S42SJwyH/TTcoin.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            border-color: #FFD700;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+
+        /* --- Withdraw Modal Animation --- */
+        .drawer-enter { transform: translateY(100%); }
+        .drawer-enter-active { transform: translateY(0); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        .drawer-exit { transform: translateY(0); }
+        .drawer-exit-active { transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    </style>
+</head>
+<body>
+
+    <div id="app-frame">
+        
+        <!-- === START SCREEN === -->
+        <div id="start-screen" class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-white/95 backdrop-blur-sm">
+            <div class="mb-8 relative text-center">
+                <!-- TikTok Logo Style Effect (Updated for Light Mode) -->
+                <div class="text-6xl font-black tracking-tighter italic relative">
+                    <span class="absolute top-0 left-0 text-[#25F4EE] translate-x-[-2px] translate-y-[-2px] mix-blend-multiply opacity-70">COIN</span>
+                    <span class="absolute top-0 left-0 text-[#FE2C55] translate-x-[2px] translate-y-[2px] mix-blend-multiply opacity-70">COIN</span>
+                    <span class="relative z-10 text-black">COIN</span>
+                </div>
+                <div class="text-6xl font-black tracking-tighter italic relative mt-[-10px]">
+                    <span class="absolute top-0 left-0 text-[#25F4EE] translate-x-[-2px] translate-y-[-2px] mix-blend-multiply opacity-70">RUSH</span>
+                    <span class="absolute top-0 left-0 text-[#FE2C55] translate-x-[2px] translate-y-[2px] mix-blend-multiply opacity-70">RUSH</span>
+                    <span class="relative z-10 text-black">RUSH</span>
+                </div>
+            </div>
+            
+            <img src="https://i.ibb.co/WNd3dzNs/Chat-GPT-Image-22-2025-12-58-21-1.png" class="w-32 h-32 object-contain mb-6 animate-bounce">
+            
+            <p class="text-gray-500 mb-8 font-medium">Catch 5 coins to fill the card!</p>
+
+            <button id="start-button" class="bg-[#FE2C55] text-white font-bold py-4 px-12 rounded-full text-xl shadow-lg active:scale-95 transition-transform flex items-center gap-2">
+                <i class="fas fa-play"></i> GO LIVE
+            </button>
+        </div>
+
+        <!-- === IN-GAME UI LAYOUT === -->
+        
+        <!-- Top Bar: Live Status & Profile (Light Mode) -->
+        <div class="absolute top-0 left-0 w-full p-4 z-30 flex justify-between items-start bg-gradient-to-b from-white/90 to-transparent pb-12 pointer-events-none">
+            <!-- Host Info Pill -->
+            <div class="glass-panel rounded-full p-1 pr-4 flex items-center gap-2 pointer-events-auto bg-gray-100/80">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-yellow-400 to-purple-600 p-[2px]">
+                    <img src="https://i.pravatar.cc/150?img=32" class="w-full h-full rounded-full border border-white" alt="Host">
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[10px] font-bold text-gray-800 leading-tight">TikTokGameBot</span>
+                    <span class="text-[9px] text-gray-500 leading-tight">12.5k viewers</span>
+                </div>
+                <button class="bg-[#FE2C55] text-white text-[10px] font-bold px-3 py-1 rounded-full ml-1">Follow</button>
+            </div>
+
+            <!-- Live Viewers Scroller -->
+            <div class="flex -space-x-2 overflow-hidden pointer-events-auto">
+                <div class="h-8 w-8 rounded-full bg-gray-200 ring-2 ring-white flex items-center justify-center text-[10px] font-bold text-gray-800">12k+</div>
+                <div class="ml-2 bg-gray-200/80 px-2 rounded-sm flex items-center">
+                   <i class="fas fa-times text-gray-600 text-sm"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- THE CARD (Scoreboard) -->
+        <div class="absolute top-20 left-1/2 -translate-x-1/2 z-20 w-[85%] max-w-[320px] pointer-events-none transition-all duration-300" id="card-container">
+            <div class="relative drop-shadow-xl">
+                <!-- Card Image -->
+                <img src="https://i.ibb.co/9HZkHp6M/TTcard.png" class="w-full rounded-lg object-cover" alt="Collection Card">
+                
+                <!-- Coin Slots Overlay -->
+                <div class="absolute inset-0 w-full h-full flex flex-col items-center pt-6">
+                    <div class="flex gap-2 mb-2">
+                        <div class="card-coin-slot" id="slot-1"></div>
+                        <div class="card-coin-slot" id="slot-2"></div>
+                        <div class="card-coin-slot" id="slot-3"></div>
+                        <div class="card-coin-slot" id="slot-4"></div>
+                        <div class="card-coin-slot" id="slot-5"></div>
+                    </div>
+                    <div class="text-[10px] font-bold text-white drop-shadow-md bg-black/40 px-2 rounded-full mt-1">
+                        COLLECT TO WITHDRAW
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Sidebar (Actions) - Updated for Light Background -->
+        <div class="absolute right-2 bottom-24 flex flex-col items-center gap-6 z-30 pointer-events-auto">
+            <div class="flex flex-col items-center gap-1 sidebar-icon" onclick="spawnHeartManual()">
+                <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-800 text-xl shadow-sm border border-gray-200">
+                    <i class="fas fa-heart text-[#FE2C55]"></i>
+                </div>
+                <span class="text-[10px] font-bold text-gray-600">84.2k</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 sidebar-icon">
+                <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-800 text-xl shadow-sm border border-gray-200">
+                    <i class="fas fa-share"></i>
+                </div>
+                <span class="text-[10px] font-bold text-gray-600">Share</span>
+            </div>
+            <!-- Music Disc Animation -->
+            <div class="mt-4 relative sidebar-icon">
+                <div class="w-10 h-10 bg-gray-800 rounded-full border-4 border-gray-200 flex items-center justify-center overflow-hidden animate-[spin_4s_linear_infinite]">
+                    <img src="https://i.pravatar.cc/150?img=32" class="w-6 h-6 rounded-full opacity-80">
+                </div>
+                <div class="absolute -right-2 -bottom-2 text-xs">
+                    <i class="fas fa-music text-[#25F4EE] animate-bounce drop-shadow-md"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Comment Bar (Light Mode) -->
+        <div class="absolute bottom-0 w-full p-4 pb-6 bg-gradient-to-t from-white via-white/90 to-transparent z-30 flex items-center gap-3 pointer-events-auto">
+            <div class="flex-1 bg-gray-100 rounded-full px-4 py-2 text-xs text-gray-500 cursor-text border border-gray-200">
+                Add comment...
+            </div>
+            <div class="text-2xl text-gray-800 cursor-pointer hover:text-[#FE2C55] transition-colors">
+                <i class="fas fa-gift"></i>
+            </div>
+        </div>
+
+        <!-- === GAME LAYER === -->
+        <div id="game-layer" class="absolute inset-0 z-10 overflow-hidden">
+            <!-- Player (Chest Image) -->
+            <div id="player" class="gift-box" style="display: none; top: 70%; left: 50%; transform: translate(-50%, -50%);">
+                <img src="https://i.ibb.co/WNd3dzNs/Chat-GPT-Image-22-2025-12-58-21-1.png" 
+                     class="w-full h-full object-contain drop-shadow-xl"
+                     alt="Chest">
+                
+                <!-- Drag Handle Visual Hint -->
+                <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 text-gray-400 text-[10px] font-bold animate-bounce whitespace-nowrap">
+                    DRAG ME
+                </div>
+            </div>
+            
+            <!-- Coins are injected here -->
+        </div>
+
+        <!-- === WITHDRAW SHEET (End Screen - White) === -->
+        <div id="withdraw-sheet" class="absolute inset-0 z-50 pointer-events-none">
+            <div id="sheet-bg" class="absolute inset-0 bg-black/40 opacity-0 transition-opacity duration-300"></div>
+            
+            <div id="sheet-content" class="absolute bottom-0 w-full bg-white rounded-t-3xl p-6 drawer-enter transition-transform duration-500 ease-out flex flex-col items-center pointer-events-auto pb-10 shadow-[0_-5px_30px_rgba(0,0,0,0.1)]">
+                <div class="w-12 h-1 bg-gray-300 rounded-full mb-6"></div>
+                
+                <h2 class="text-xl font-bold mb-6 text-gray-900">Balance</h2>
+                
+                <div class="w-full bg-gray-50 rounded-xl p-8 mb-6 flex flex-col items-center relative overflow-hidden border border-gray-100">
+                    <div class="absolute top-0 right-0 p-2 opacity-10 text-6xl text-gray-400">
+                        <i class="fab fa-tiktok"></i>
+                    </div>
+                    <span class="text-gray-400 text-xs uppercase tracking-widest mb-4">Collection Complete</span>
+                    <div class="flex items-center justify-center mb-2">
+                        <img src="https://i.ibb.co/S42SJwyH/TTcoin.png" class="w-20 h-20 drop-shadow-lg animate-bounce">
+                    </div>
+                    <span class="text-gray-900 font-bold text-lg mt-2">Ready to Withdraw</span>
+                </div>
+
+                <div class="w-full mb-6">
+                    <label class="text-xs text-gray-500 ml-1 mb-2 block">Enter Username</label>
+                    <div class="flex bg-gray-100 rounded-lg overflow-hidden border border-gray-200 focus-within:border-[#25F4EE] transition-colors">
+                        <span class="p-3 text-gray-500">@</span>
+                        <input id="username-input" type="text" placeholder="username" class="bg-transparent w-full text-gray-900 outline-none p-3 pl-0 placeholder-gray-400">
+                    </div>
+                </div>
+
+                <!-- Updated Text: Removed 'Now' -->
+                <button id="withdraw-btn" class="w-full bg-[#FE2C55] text-white font-bold py-4 rounded-lg text-lg mb-3 shadow-lg active:scale-95 transition-transform">
+                    Withdraw
+                </button>
+                
+                <button id="replay-btn" class="text-gray-400 text-sm py-2 hover:text-gray-600 transition-colors">
+                    Play Again
+                </button>
+            </div>
+        </div>
+
+        <!-- Success/Confetti Overlay -->
+        <div id="success-overlay" class="absolute inset-0 pointer-events-none z-[60] flex items-center justify-center opacity-0 transition-opacity">
+            <div class="bg-white/90 backdrop-blur-md rounded-2xl p-8 text-center shadow-2xl transform scale-110 border border-gray-100">
+                <div class="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center text-4xl text-white mb-4 mx-auto shadow-lg">
+                    <i class="fas fa-check"></i>
+                </div>
+                <h3 class="text-gray-900 font-bold text-xl mb-1">Sent!</h3>
+                <p class="text-gray-500 text-sm">Coins transferred to</p>
+                <p id="success-username" class="text-[#FE2C55] font-bold text-lg mt-1">@user</p>
+            </div>
+        </div>
+
+    </div> <!-- End App Frame -->
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const state = {
+                active: false,
+                score: 0,
+                coins: [],
+                lastSpawn: 0,
+                speed: 3, // Coins fall speed
+                isDragging: false
+            };
+
+            // DOM Elements
+            const player = document.getElementById('player');
+            const gameLayer = document.getElementById('game-layer');
+            const startScreen = document.getElementById('start-screen');
+            const startBtn = document.getElementById('start-button');
+            const sheetContent = document.getElementById('sheet-content');
+            const sheetBg = document.getElementById('sheet-bg');
+            const withdrawSheet = document.getElementById('withdraw-sheet');
+            const usernameInput = document.getElementById('username-input');
+            const withdrawBtn = document.getElementById('withdraw-btn');
+            const replayBtn = document.getElementById('replay-btn');
+            const successOverlay = document.getElementById('success-overlay');
+            const successUsername = document.getElementById('success-username');
+            const appFrame = document.getElementById('app-frame');
+            
+            // Slots
+            const slots = [
+                document.getElementById('slot-1'),
+                document.getElementById('slot-2'),
+                document.getElementById('slot-3'),
+                document.getElementById('slot-4'),
+                document.getElementById('slot-5')
+            ];
+
+            // --- Game Logic ---
+
+            function startGame() {
+                state.active = true;
+                state.score = 0;
+                state.coins = [];
+                updateScoreUI();
+                
+                // UI Transitions
+                startScreen.classList.add('hidden');
+                player.style.display = 'block';
+                player.style.left = '50%';
+                
+                // Hide Sheet if open
+                closeSheet();
+
+                // Start Loop
+                requestAnimationFrame(gameLoop);
+                
+                // Start Auto-Heart generator for "Live" feel
+                setInterval(() => {
+                    if(state.active && Math.random() > 0.7) spawnHeartManual();
+                }, 800);
+            }
+
+            function updateScoreUI() {
+                // Update the visual slots on the card
+                slots.forEach((slot, index) => {
+                    if (index < state.score) {
+                        slot.classList.add('card-coin-filled');
+                    } else {
+                        slot.classList.remove('card-coin-filled');
+                    }
+                });
+                
+                if (state.score >= 5) {
+                    endGame();
+                }
+            }
+
+            function spawnCoin() {
+                const coinEl = document.createElement('div');
+                coinEl.classList.add('coin');
+                
+                // Random X position within frame (subtract coin width)
+                const maxX = appFrame.offsetWidth - 55; 
+                const randomX = Math.random() * maxX;
+                
+                coinEl.style.left = `${randomX}px`;
+                coinEl.style.top = '-60px';
+                
+                gameLayer.appendChild(coinEl);
+                
+                state.coins.push({
+                    el: coinEl,
+                    x: randomX,
+                    y: -60,
+                    active: true
+                });
+            }
+
+            function gameLoop(timestamp) {
+                if (!state.active) return;
+
+                // Spawn Logic (every ~1s)
+                if (timestamp - state.lastSpawn > 1000) {
+                    spawnCoin();
+                    state.lastSpawn = timestamp;
+                }
+
+                const playerRect = player.getBoundingClientRect();
+                // We need relative rects because of the app frame
+                const frameRect = appFrame.getBoundingClientRect();
+
+                // Relative Player Coordinates
+                const pX = playerRect.left - frameRect.left;
+                const pY = playerRect.top - frameRect.top;
+                const pW = playerRect.width;
+                const pH = playerRect.height;
+
+                // Update Coins
+                state.coins.forEach(coin => {
+                    if (!coin.active) return;
+
+                    coin.y += state.speed + (state.score * 0.5); // Speed up slightly as score increases
+                    coin.el.style.top = `${coin.y}px`;
+
+                    // Collision Detection (Adjusted for visual chest size)
+                    // The hit box should be slightly smaller than the image to feel fair
+                    const hitMargin = 15;
+                    
+                    if (
+                        pX + hitMargin < coin.x + 55 &&
+                        pX + pW - hitMargin > coin.x &&
+                        pY + hitMargin < coin.y + 55 &&
+                        pY + pH - hitMargin > coin.y
+                    ) {
+                        // Catch!
+                        catchCoin(coin);
+                    }
+
+                    // Remove if out of bounds
+                    if (coin.y > appFrame.offsetHeight) {
+                        removeCoin(coin);
+                    }
+                });
+
+                requestAnimationFrame(gameLoop);
+            }
+
+            function catchCoin(coin) {
+                coin.active = false;
+                coin.el.remove();
+                
+                state.score++;
+                updateScoreUI();
+                
+                // Impact animation on player
+                player.style.transform = 'translate(-50%, -50%) scale(1.1)';
+                setTimeout(() => {
+                    player.style.transform = 'translate(-50%, -50%) scale(1)';
+                }, 100);
+
+                spawnHeartManual(); // Reward visual
+            }
+
+            function removeCoin(coin) {
+                coin.active = false;
+                coin.el.remove();
+            }
+
+            function endGame() {
+                state.active = false;
+                // Clear all coins
+                state.coins.forEach(c => c.el.remove());
+                state.coins = [];
+                
+                // Open Withdraw Sheet
+                openSheet();
+            }
+
+            // --- Input Handling (Drag) ---
+            
+            const handleMove = (clientX, clientY) => {
+                if (!state.active) return;
+                
+                const frameRect = appFrame.getBoundingClientRect();
+                
+                // Calculate position relative to the frame
+                let newX = clientX - frameRect.left;
+                let newY = clientY - frameRect.top;
+                
+                // Clamp horizontal
+                if (newX < 0) newX = 0;
+                if (newX > frameRect.width) newX = frameRect.width;
+
+                // Clamp vertical (optional, but good UX to keep in bottom half)
+                if (newY < 0) newY = 0;
+                if (newY > frameRect.height) newY = frameRect.height;
+
+                player.style.left = `${newX}px`;
+                player.style.top = `${newY}px`;
+            };
+
+            // Touch
+            appFrame.addEventListener('touchmove', (e) => {
+                e.preventDefault(); // Prevent scroll
+                handleMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: false });
+
+            // Mouse
+            let isMouseDown = false;
+            appFrame.addEventListener('mousedown', (e) => { 
+                if(e.target.closest('.gift-box')) isMouseDown = true; 
+            });
+            window.addEventListener('mouseup', () => isMouseDown = false);
+            appFrame.addEventListener('mousemove', (e) => {
+                if (isMouseDown) handleMove(e.clientX, e.clientY);
+            });
+
+
+            // --- UI Interaction Functions ---
+
+            function openSheet() {
+                withdrawSheet.classList.remove('pointer-events-none');
+                sheetBg.style.opacity = '1';
+                sheetContent.classList.remove('drawer-enter'); // reset
+                sheetContent.classList.remove('drawer-exit-active');
+                sheetContent.classList.add('drawer-enter-active');
+            }
+
+            function closeSheet() {
+                sheetBg.style.opacity = '0';
+                sheetContent.classList.remove('drawer-enter-active');
+                sheetContent.classList.add('drawer-exit-active');
+                setTimeout(() => {
+                    withdrawSheet.classList.add('pointer-events-none');
+                }, 300);
+            }
+
+            window.spawnHeartManual = function() {
+                const heart = document.createElement('div');
+                heart.innerHTML = '<i class="fas fa-heart"></i>';
+                heart.className = 'floating-heart';
+                
+                // Random colors (TikTok branding)
+                const colors = ['#FE2C55', '#25F4EE', '#161823']; // Added dark color for white bg
+                heart.style.color = colors[Math.floor(Math.random() * colors.length)];
+                
+                // Random position offset
+                const randomRight = 20 + Math.random() * 60;
+                heart.style.right = `${randomRight}px`;
+                
+                gameLayer.appendChild(heart);
+                
+                // Cleanup
+                setTimeout(() => heart.remove(), 2000);
+            };
+
+            // Event Bindings
+            startBtn.addEventListener('click', startGame);
+            
+            withdrawBtn.addEventListener('click', () => {
+                const user = usernameInput.value || "User";
+                
+                // Show success
+                successUsername.innerText = `@${user}`;
+                successOverlay.style.opacity = '1';
+                successOverlay.style.transform = 'scale(1)';
+                
+                // Confetti Explosion
+                for(let i=0; i<20; i++) {
+                    setTimeout(spawnHeartManual, i*50);
+                }
+
+                setTimeout(() => {
+                    successOverlay.style.opacity = '0';
+                    closeSheet();
+                    // Reset to start screen
+                    startScreen.classList.remove('hidden');
+                    player.style.display = 'none';
+                    // Reset slots
+                    slots.forEach(slot => slot.classList.remove('card-coin-filled'));
+                }, 2500);
+            });
+
+            replayBtn.addEventListener('click', () => {
+                closeSheet();
+                // Reset slots before replay
+                slots.forEach(slot => slot.classList.remove('card-coin-filled'));
+                startGame();
+            });
+
+        });
+    </script>
+</body>
+</html>
